@@ -15,6 +15,7 @@ import {
   verifyAdminSessionToken
 } from './server/adminAuthService';
 import customerHandler from './api/customer';
+import billingHandler from './api/billing';
 
 const currentDir =
   typeof __dirname !== 'undefined'
@@ -75,6 +76,13 @@ async function startServer() {
   // ============================================================================
   app.all('/api/customer', async (req, res) => {
     await customerHandler(req as any, res);
+  });
+
+  // ============================================================================
+  // CFDI 4.0 ELECTRONIC BILLING & PAC TIMBRADO API (Admin-Authenticated Only)
+  // ============================================================================
+  app.all('/api/billing', async (req, res) => {
+    await billingHandler(req as any, res);
   });
 
   // ============================================================================

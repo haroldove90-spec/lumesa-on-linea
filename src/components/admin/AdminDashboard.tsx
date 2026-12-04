@@ -57,8 +57,10 @@ import {
   Building2,
   Upload,
   Power,
-  Loader2
+  Loader2,
+  Receipt
 } from 'lucide-react';
+import { BillingModule } from './BillingModule';
 import { LUMESA_SUPABASE_SQL } from '../../data/supabaseSql';
 import { 
   testSupabaseConnection, 
@@ -128,7 +130,7 @@ interface AdminDashboardProps {
     orderId: string, 
     status: OrderStatus, 
     trackingNumber?: string,
-    invoiceStatus?: 'pendiente' | 'emitida' | 'no_requerida',
+    invoiceStatus?: 'pendiente' | 'emitida' | 'cancelada' | 'no_requerida',
     invoicePdfUrl?: string,
     invoiceXmlUrl?: string,
     internalNotes?: string
@@ -182,6 +184,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { id: 'productos', label: 'Catálogo de Productos', icon: Package },
           { id: 'categorias', label: 'Categorías Tienda', icon: Tag },
           { id: 'pedidos', label: 'Pedidos Recibidos', icon: ShoppingBag },
+          { id: 'facturacion', label: 'Facturación CFDI 4.0', icon: Receipt },
           ...(siteContent.visibility?.showCustomerPortal
             ? [{ id: 'clientes', label: 'Clientes Registrados', icon: Users }]
             : []),
@@ -2616,11 +2619,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               order.invoiceStatus === 'emitida'
                                 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                                : order.invoiceStatus === 'no_requerida'
-                                  ? 'bg-neutral-900 text-neutral-500 border border-neutral-800'
-                                  : 'bg-amber-950 text-amber-300 border border-amber-800'
+                                : order.invoiceStatus === 'cancelada'
+                                  ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                                  : order.invoiceStatus === 'no_requerida'
+                                    ? 'bg-neutral-900 text-neutral-500 border border-neutral-800'
+                                    : 'bg-amber-950 text-amber-300 border border-amber-800'
                             }`}>
-                              {order.invoiceStatus === 'emitida' ? '✓ Emitida' : order.invoiceStatus === 'no_requerida' ? 'No Requerida' : '⏳ Pendiente'}
+                              {order.invoiceStatus === 'emitida'
+                                ? '✓ Emitida'
+                                : order.invoiceStatus === 'cancelada'
+                                  ? '✕ Cancelada'
+                                  : order.invoiceStatus === 'no_requerida'
+                                    ? 'No Requerida'
+                                    : '⏳ Pendiente'}
                             </span>
                           </td>
 
@@ -2657,6 +2668,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
           </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 3A-BIS: FACTURACIÓN ELECTRÓNICA CFDI 4.0 (PAC / SAT)  */}
+        {/* ========================================================= */}
+        {activeTab === 'facturacion' && (
+          <BillingModule
+            adminToken={adminToken}
+            orders={orders}
+            onRefreshOrders={onRefreshOrders}
+          />
         )}
 
         {/* ========================================================= */}

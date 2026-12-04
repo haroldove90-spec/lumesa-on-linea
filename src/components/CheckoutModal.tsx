@@ -571,6 +571,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       rfc: needsInvoice ? invoiceData.rfc.trim().toUpperCase() : '',
       cfdiUse: needsInvoice ? invoiceData.cfdiUse : undefined,
       taxRegime: needsInvoice ? invoiceData.taxRegime : undefined,
+      billingEmail: needsInvoice ? invoiceData.billingEmail.trim() : undefined,
+      billingPostalCode: needsInvoice ? shippingData.postalCode.trim() : undefined,
       email: contactData.email.trim(),
       phone: contactData.phone.trim(),
       address: fullAddress,

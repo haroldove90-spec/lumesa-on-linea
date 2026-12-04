@@ -557,6 +557,11 @@ export async function fetchOrdersFromSupabase(): Promise<OrderDetails[] | null> 
         invoiceStatus: item.invoice_status || item.invoiceStatus || 'pendiente',
         invoicePdfUrl: item.invoice_pdf_url || item.invoicePdfUrl,
         invoiceXmlUrl: item.invoice_xml_url || item.invoiceXmlUrl,
+        cfdiUuid: item.cfdi_uuid || item.cfdiUuid || undefined,
+        invoicePacId: item.invoice_pac_id || item.invoicePacId || undefined,
+        billingEmail: item.billing_email || item.billingEmail || undefined,
+        billingPostalCode: item.billing_postal_code || item.billingPostalCode || undefined,
+        invoiceSentAt: item.invoice_sent_at || item.invoiceSentAt || undefined,
         internalNotes: item.internal_notes || item.internalNotes,
         notes: item.notes,
         mpPreferenceId: item.mp_preference_id || item.mpPreferenceId || undefined,
@@ -610,7 +615,12 @@ export async function saveOrderToSupabase(order: OrderDetails): Promise<boolean>
       customer_id: order.customerId || null,
       mp_preference_id: order.mpPreferenceId || null,
       mp_payment_id: order.mpPaymentId || null,
-      mp_status: order.mpStatus || null
+      mp_status: order.mpStatus || null,
+      cfdi_uuid: order.cfdiUuid || null,
+      invoice_pac_id: order.invoicePacId || null,
+      billing_email: order.billingEmail || null,
+      billing_postal_code: order.billingPostalCode || null,
+      invoice_sent_at: order.invoiceSentAt || null
     };
 
     const { error } = await supabase
@@ -637,7 +647,7 @@ export async function updateOrderStatusInSupabase(
   orderId: string, 
   status: OrderStatus, 
   trackingNumber?: string,
-  invoiceStatus?: 'pendiente' | 'emitida' | 'no_requerida',
+  invoiceStatus?: 'pendiente' | 'emitida' | 'cancelada' | 'no_requerida',
   invoicePdfUrl?: string,
   invoiceXmlUrl?: string,
   internalNotes?: string

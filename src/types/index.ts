@@ -117,14 +117,70 @@ export interface OrderDetails {
   trackingNumber?: string;
   notes?: string;
   internalNotes?: string;
-  invoiceStatus?: 'pendiente' | 'emitida' | 'no_requerida';
+  invoiceStatus?: 'pendiente' | 'emitida' | 'cancelada' | 'no_requerida';
   invoicePdfUrl?: string;
   invoiceXmlUrl?: string;
+  cfdiUuid?: string;
+  invoicePacId?: string;
+  billingEmail?: string;
+  billingPostalCode?: string;
+  invoiceSentAt?: string;
   cfdiUse?: string;
   taxRegime?: string;
   mpPreferenceId?: string;
   mpPaymentId?: string;
   mpStatus?: string;
+}
+
+export type BillingProvider = 'facturapi' | 'facturama' | 'manual';
+export type BillingMode = 'sandbox' | 'production';
+
+export interface BillingConfig {
+  provider: BillingProvider;
+  mode: BillingMode;
+  emitterRfc: string;
+  emitterName: string;
+  emitterTaxRegime: string;
+  emitterPostalCode: string;
+  series: string;
+  defaultProductKey: string;
+  defaultUnitKey: string;
+  defaultUnitName: string;
+  defaultPaymentMethod: 'PUE' | 'PPD';
+  defaultPaymentForm: string;
+  autoEmailOnStamp: boolean;
+  accountantEmail?: string;
+  updatedAt?: string;
+}
+
+export interface CfdiInvoiceRecord {
+  id: string;
+  orderId: string;
+  provider: BillingProvider;
+  mode: BillingMode;
+  pacInvoiceId: string;
+  uuid: string;
+  series?: string;
+  folioNumber?: string;
+  status: 'timbrada' | 'cancelada' | 'error';
+  customerRfc: string;
+  customerName: string;
+  customerTaxRegime: string;
+  customerPostalCode: string;
+  cfdiUse: string;
+  recipientEmail: string;
+  paymentForm: string;
+  paymentMethod: string;
+  subtotal: number;
+  tax: number;
+  total: number;
+  pdfUrl?: string;
+  xmlUrl?: string;
+  sentToEmail?: string;
+  sentAt?: string;
+  cancellationMotive?: string;
+  cancelledAt?: string;
+  createdAt: string;
 }
 
 export type ContactLeadStatus = 'nuevo' | 'en_seguimiento' | 'atendido';

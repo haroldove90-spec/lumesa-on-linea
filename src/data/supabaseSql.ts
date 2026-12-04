@@ -108,6 +108,11 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS internal_notes TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS mp_preference_id TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS mp_payment_id TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS mp_status TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cfdi_uuid TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS invoice_pac_id TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS billing_email TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS billing_postal_code TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS invoice_sent_at TIMESTAMP WITH TIME ZONE;
 
 -- 4. TABLA: contact_leads (Solicitudes del formulario de Contacto y cotizaciones)
 CREATE TABLE IF NOT EXISTS public.contact_leads (
@@ -1033,6 +1038,74 @@ SET specs = jsonb_set(COALESCE(specs, '{}'::jsonb), '{listingType}', '"ambos"'::
 WHERE code = 'TASKALFA-MZ2501CI';
 
 -- ==============================================================================
+-- 7. MÓDULO DE FACTURACIÓN ELECTRÓNICA CFDI 4.0 (PAC / TIMBRADO SAT)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.billing_config (
+  id TEXT PRIMARY KEY DEFAULT 'default',
+  provider TEXT NOT NULL DEFAULT 'facturapi' CHECK (provider IN ('facturapi', 'facturama', 'manual')),
+  mode TEXT NOT NULL DEFAULT 'sandbox' CHECK (mode IN ('sandbox', 'production')),
+  emitter_rfc TEXT NOT NULL DEFAULT '',
+  emitter_name TEXT NOT NULL DEFAULT 'LUMESA',
+  emitter_tax_regime TEXT NOT NULL DEFAULT '601',
+  emitter_postal_code TEXT NOT NULL DEFAULT '78000',
+  series TEXT NOT NULL DEFAULT 'F',
+  default_product_key TEXT NOT NULL DEFAULT '43212100',
+  default_unit_key TEXT NOT NULL DEFAULT 'H87',
+  default_unit_name TEXT NOT NULL DEFAULT 'Pieza',
+  default_payment_method TEXT NOT NULL DEFAULT 'PUE' CHECK (default_payment_method IN ('PUE', 'PPD')),
+  default_payment_form TEXT NOT NULL DEFAULT '03',
+  auto_email_on_stamp BOOLEAN NOT NULL DEFAULT true,
+  accountant_email TEXT DEFAULT '',
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+INSERT INTO public.billing_config (id)
+VALUES ('default')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.cfdi_invoices (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT 'facturapi' CHECK (provider IN ('facturapi', 'facturama', 'manual')),
+  mode TEXT NOT NULL DEFAULT 'sandbox' CHECK (mode IN ('sandbox', 'production')),
+  pac_invoice_id TEXT NOT NULL,
+  uuid TEXT NOT NULL,
+  series TEXT,
+  folio_number TEXT,
+  status TEXT NOT NULL DEFAULT 'timbrada' CHECK (status IN ('timbrada', 'cancelada', 'error')),
+  customer_rfc TEXT NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_tax_regime TEXT NOT NULL DEFAULT '601',
+  customer_postal_code TEXT NOT NULL DEFAULT '78000',
+  cfdi_use TEXT NOT NULL DEFAULT 'G03',
+  recipient_email TEXT NOT NULL,
+  payment_form TEXT NOT NULL DEFAULT '03',
+  payment_method TEXT NOT NULL DEFAULT 'PUE',
+  subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  tax NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  pdf_url TEXT,
+  xml_url TEXT,
+  sent_to_email TEXT,
+  sent_at TIMESTAMP WITH TIME ZONE,
+  cancellation_motive TEXT,
+  cancelled_at TIMESTAMP WITH TIME ZONE,
+  raw_response JSONB,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_cfdi_invoices_order_id ON public.cfdi_invoices (order_id);
+CREATE INDEX IF NOT EXISTS idx_cfdi_invoices_uuid ON public.cfdi_invoices (uuid);
+CREATE INDEX IF NOT EXISTS idx_cfdi_invoices_created_at ON public.cfdi_invoices (created_at DESC);
+
+ALTER TABLE public.billing_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cfdi_invoices ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.billing_config FROM anon, authenticated;
+REVOKE ALL ON TABLE public.cfdi_invoices FROM anon, authenticated;
+
+-- ==============================================================================
 -- VERIFICACIÓN FINAL DE TABLAS CREADAS EN SUPABASE
 -- ==============================================================================
 SELECT 'site_content' AS tabla, COUNT(*) AS registros FROM public.site_content
@@ -1041,5 +1114,9 @@ SELECT 'products' AS tabla, COUNT(*) AS registros FROM public.products
 UNION ALL
 SELECT 'orders' AS tabla, COUNT(*) AS registros FROM public.orders
 UNION ALL
-SELECT 'contact_leads' AS tabla, COUNT(*) AS registros FROM public.contact_leads;
+SELECT 'contact_leads' AS tabla, COUNT(*) AS registros FROM public.contact_leads
+UNION ALL
+SELECT 'billing_config' AS tabla, COUNT(*) AS registros FROM public.billing_config
+UNION ALL
+SELECT 'cfdi_invoices' AS tabla, COUNT(*) AS registros FROM public.cfdi_invoices;
 `;

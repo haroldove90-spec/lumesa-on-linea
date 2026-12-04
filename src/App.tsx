@@ -922,7 +922,7 @@ export default function App() {
     orderId: string, 
     status: OrderStatus, 
     trackingNumber?: string,
-    invoiceStatus?: 'pendiente' | 'emitida' | 'no_requerida',
+    invoiceStatus?: 'pendiente' | 'emitida' | 'cancelada' | 'no_requerida',
     invoicePdfUrl?: string,
     invoiceXmlUrl?: string,
     internalNotes?: string

@@ -22,7 +22,7 @@ interface OrderDetailModalProps {
     orderId: string, 
     status: OrderStatus, 
     trackingNumber?: string,
-    invoiceStatus?: 'pendiente' | 'emitida' | 'no_requerida',
+    invoiceStatus?: 'pendiente' | 'emitida' | 'cancelada' | 'no_requerida',
     invoicePdfUrl?: string,
     invoiceXmlUrl?: string,
     internalNotes?: string
@@ -37,7 +37,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 }) => {
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus>(order?.status || 'pendiente');
   const [tracking, setTracking] = useState<string>(order?.trackingNumber || '');
-  const [invoiceStatus, setInvoiceStatus] = useState<'pendiente' | 'emitida' | 'no_requerida'>(order?.invoiceStatus || 'pendiente');
+  const [invoiceStatus, setInvoiceStatus] = useState<'pendiente' | 'emitida' | 'cancelada' | 'no_requerida'>(order?.invoiceStatus || 'pendiente');
   const [invoicePdfUrl, setInvoicePdfUrl] = useState<string>(order?.invoicePdfUrl || '');
   const [invoiceXmlUrl, setInvoiceXmlUrl] = useState<string>(order?.invoiceXmlUrl || '');
   const [internalNotes, setInternalNotes] = useState<string>(order?.internalNotes || '');
@@ -145,9 +145,15 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
               <div>
                 <span className="text-neutral-500 block">RFC / Fiscal:</span>
-                <span className="font-mono text-white font-bold">{order.rfc}</span>
+                <span className="font-mono text-white font-bold">{order.rfc || 'No capturado'}</span>
                 {order.cfdiUse && <div className="text-[11px] text-neutral-400">Uso: {order.cfdiUse}</div>}
                 {order.taxRegime && <div className="text-[11px] text-neutral-400">Régimen: {order.taxRegime}</div>}
+                {order.billingEmail && <div className="text-[11px] text-neutral-400">Correo CFDI: {order.billingEmail}</div>}
+                {order.cfdiUuid && (
+                  <div className="text-[10px] font-mono text-emerald-400 mt-0.5 break-all">
+                    UUID SAT: {order.cfdiUuid}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -305,9 +311,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 >
                   <option value="pendiente">⏳ Pendiente de Timbrar</option>
                   <option value="emitida">✅ Timbrada y Emitida</option>
+                  <option value="cancelada">🚫 Cancelada ante el SAT</option>
                   <option value="no_requerida">❌ No requerida por cliente</option>
                 </select>
               </div>
+              <p className="text-[11px] text-neutral-400 mb-2.5">
+                Para timbrar automáticamente ante el SAT, descargar PDF/XML oficiales o reenviar por correo, usa la pestaña <strong className="text-blue-400">Facturación CFDI 4.0</strong> del panel.
+              </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
